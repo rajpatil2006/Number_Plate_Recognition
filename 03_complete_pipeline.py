@@ -253,6 +253,9 @@ class CompleteNumberPlateRecognizer:
         if self.segmented_plate is not None:
             ax5.imshow(cv2.cvtColor(self.segmented_plate, cv2.COLOR_BGR2RGB))
             ax5.set_title('Segmented Number Plate', fontweight='bold', fontsize=12, color='green')
+        else:
+            ax5.text(0.5, 0.5, 'No number plate found', ha='center', va='center', fontsize=14, fontweight='bold')
+            ax5.set_title('Segmented Number Plate', fontweight='bold', fontsize=12, color='red')
         ax5.axis('off')
         
         # Results
@@ -262,7 +265,10 @@ class CompleteNumberPlateRecognizer:
         if self.recognized_text:
             result_text += f"Plate Number: {self.recognized_text}\n"
             result_text += f"Confidence: N/A\n"
-        result_text += "\nSegmentation Status: ✓ Success\n"
+        if self.segmented_plate is not None:
+            result_text += "\nSegmentation Status: ✓ Success\n"
+        else:
+            result_text += "\nSegmentation Status: ✗ No plate found\n"
         
         ax6.text(0.1, 0.5, result_text, fontsize=14, family='monospace',
                 verticalalignment='center',
@@ -309,12 +315,14 @@ class CompleteNumberPlateRecognizer:
             return False
         
         # Segment plate
-        if not self.segment_plate():
-            return False
+        segmentation_success = self.segment_plate()
         
         # Recognize characters
-        if not self.recognize_characters():
-            return False
+        if segmentation_success:
+            if not self.recognize_characters():
+                return False
+        else:
+            self.recognized_text = None
         
         # Display results
         self.display_results()
